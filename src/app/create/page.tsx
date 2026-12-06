@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
+import { createInvitation } from "@/app/actions";
 
 const designs = [
   {
@@ -101,6 +102,27 @@ export default function CreatePage() {
     "С огромной радостью приглашаем вас разделить с нами самый счастливый день нашей жизни!"
   );
   const [photo, setPhoto] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  const [links, setLinks] = useState<{ guests: string; answers: string } | null>(null);
+
+  const saveInvitation = async () => {
+    setSaving(true);
+    setSaveError("");
+    try {
+      const result = await createInvitation({ design, bride, groom, date, time, venue, address, message });
+      if (result.ok) {
+        const origin = window.location.origin;
+        setLinks({
+          guests: `${origin}/i/${result.slug}`,
+          answers: `${origin}/answers/${result.token}`,
+        });
+      } else setSaveError(result.error);
+    } catch {
+      setSaveError("Нет связи с сервером. Попробуйте ещё раз.");
+    }
+    setSaving(false);
+  };
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -356,6 +378,35 @@ export default function CreatePage() {
             >
               Посмотреть приглашение →
             </button>
+
+            <button
+              type="button"
+              onClick={saveInvitation}
+              disabled={saving}
+              className="w-full rounded-full border border-[#8DAFC7] bg-white px-7 py-4 text-sm font-medium text-[#4f748f] disabled:opacity-60"
+            >
+              {saving ? "Сохраняем…" : "Сохранить и получить ссылки"}
+            </button>
+
+            {saveError && (
+              <p role="alert" className="text-sm text-red-500">{saveError}</p>
+            )}
+
+            {links && (
+              <div className="space-y-4 rounded-3xl border border-[#DCE7EF] bg-white p-6 text-sm">
+                <p>
+                  Ссылка для гостей:
+                  <a href={links.guests} target="_blank" rel="noreferrer" className="block break-all underline">{links.guests}</a>
+                </p>
+                <p>
+                  Ответы гостей (только для вас, сохраните эту ссылку):
+                  <a href={links.answers} target="_blank" rel="noreferrer" className="block break-all underline">{links.answers}</a>
+                </p>
+                <p className="text-xs text-[#8295A5]">
+                  Фотография пока не сохраняется. Изменения в форме после сохранения создадут новое приглашение.
+                </p>
+              </div>
+            )}
           </section>
 
           <aside className="lg:sticky lg:top-6 lg:self-start">
@@ -468,8 +519,8 @@ export default function CreatePage() {
             </motion.div>
 
             <p className="mx-auto mt-4 max-w-[390px] text-center text-xs leading-6 text-[#8295A5]">
-              Это предварительный макет. Пока данные хранятся только в
-              браузере. Позже добавим сохранение, карту и публикацию ссылки.
+              Это предварительный макет. Чтобы получить ссылку для гостей,
+              сохраните приглашение.
             </p>
           </aside>
         </div>
